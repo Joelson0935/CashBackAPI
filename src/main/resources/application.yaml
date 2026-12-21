@@ -18,3 +18,8 @@ spring:
       auto-offset-reset: earliest
       properties:
         allow.auto.create.topics: false
+    producer:
+      properties:
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000

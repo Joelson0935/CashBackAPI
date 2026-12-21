@@ -7,21 +7,16 @@ import static org.mockito.Mockito.doThrow;
 
 import br.com.cashbackapi.ConfiguracaoTestcontainers;
 import br.com.cashbackapi.ConfiguracaoTopicoDeTeste;
+import br.com.cashbackapi.MensagensDoTopico;
 import br.com.cashbackapi.carteira.Carteira;
 import br.com.cashbackapi.carteira.CarteiraRepository;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.time.Duration;
-import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
-import java.util.Properties;
 import java.util.UUID;
-import org.apache.kafka.clients.consumer.Consumer;
-import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
-import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.header.Header;
 import org.hibernate.TransactionException;
 import org.junit.jupiter.api.Test;
@@ -160,24 +155,7 @@ class RetryEDltTest {
 	}
 
 	private List<ConsumerRecord<String, String>> mensagensDaContaEm(String topico) {
-		Properties desdeOInicio = new Properties();
-		desdeOInicio.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
-		List<ConsumerRecord<String, String>> mensagens = new ArrayList<>();
-		try (Consumer<String, String> consumer = consumerFactory.createConsumer(UUID.randomUUID().toString(), null, null, desdeOInicio)) {
-			List<TopicPartition> particoes = consumer.partitionsFor(topico).stream()
-					.map(info -> new TopicPartition(info.topic(), info.partition()))
-					.toList();
-			consumer.assign(particoes);
-			Map<TopicPartition, Long> fim = consumer.endOffsets(particoes);
-			while (particoes.stream().anyMatch(particao -> consumer.position(particao) < fim.get(particao))) {
-				for (ConsumerRecord<String, String> mensagem : consumer.poll(Duration.ofMillis(200))) {
-					if (contaId.toString().equals(mensagem.key())) {
-						mensagens.add(mensagem);
-					}
-				}
-			}
-		}
-		return mensagens;
+		return MensagensDoTopico.comChave(consumerFactory, topico, contaId.toString());
 	}
 
 }

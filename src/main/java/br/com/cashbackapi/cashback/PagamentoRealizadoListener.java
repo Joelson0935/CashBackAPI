@@ -1,5 +1,6 @@
 package br.com.cashbackapi.cashback;
 
+import br.com.cashbackapi.falha.FalhaProcessamentoService;
 import java.sql.SQLTransientException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -25,6 +26,8 @@ public class PagamentoRealizadoListener {
 
 	private final CashbackService cashbackService;
 
+	private final FalhaProcessamentoService falhaProcessamentoService;
+
 	private final JsonMapper jsonMapper;
 
 	@RetryableTopic(
@@ -47,8 +50,13 @@ public class PagamentoRealizadoListener {
 	}
 
 	@DltHandler
-	public void registrarFalha(String mensagem, @Header(name = KafkaHeaders.EXCEPTION_MESSAGE, required = false) String motivo) {
+	public void registrarFalha(
+			String mensagem,
+			@Header(KafkaHeaders.ORIGINAL_TOPIC) String topicoOriginal,
+			@Header(name = KafkaHeaders.RECEIVED_KEY, required = false) String chave,
+			@Header(name = KafkaHeaders.EXCEPTION_MESSAGE, required = false) String motivo) {
 		log.error("Mensagem enviada para a DLT. Motivo: {}. Mensagem: {}", motivo, mensagem);
+		falhaProcessamentoService.registrar(topicoOriginal, chave, mensagem, motivo);
 	}
 
 	private PagamentoRealizado lerEvento(String mensagem) {
