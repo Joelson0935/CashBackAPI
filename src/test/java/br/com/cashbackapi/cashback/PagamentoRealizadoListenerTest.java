@@ -4,23 +4,20 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 
 import br.com.cashbackapi.ConfiguracaoTestcontainers;
+import br.com.cashbackapi.ConfiguracaoTopicoDeTeste;
 import br.com.cashbackapi.carteira.Carteira;
 import br.com.cashbackapi.carteira.CarteiraRepository;
 import br.com.cashbackapi.carteira.LancamentoCashbackRepository;
 import java.math.BigDecimal;
 import java.time.Duration;
 import java.util.UUID;
-import org.apache.kafka.clients.admin.NewTopic;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
-import org.springframework.kafka.config.TopicBuilder;
 import org.springframework.kafka.core.KafkaTemplate;
 
-@Import({ ConfiguracaoTestcontainers.class, PagamentoRealizadoListenerTest.TopicoDeTeste.class })
+@Import({ ConfiguracaoTestcontainers.class, ConfiguracaoTopicoDeTeste.class })
 @SpringBootTest
 class PagamentoRealizadoListenerTest {
 
@@ -72,16 +69,6 @@ class PagamentoRealizadoListenerTest {
 
 	private BigDecimal saldoDa(UUID contaId) {
 		return carteiraRepository.findById(contaId).map(Carteira::getSaldo).orElse(BigDecimal.ZERO);
-	}
-
-	@TestConfiguration(proxyBeanMethods = false)
-	static class TopicoDeTeste {
-
-		@Bean
-		NewTopic pagamentoRealizado() {
-			return TopicBuilder.name("pagamento-realizado").partitions(3).replicas(1).build();
-		}
-
 	}
 
 }
