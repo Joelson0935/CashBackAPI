@@ -14,3 +14,7 @@ spring:
       ddl-auto: validate
   kafka:
     bootstrap-servers: ${KAFKA_SERVIDORES:localhost:9092}
+    consumer:
+      auto-offset-reset: earliest
+      properties:
+        allow.auto.create.topics: false
