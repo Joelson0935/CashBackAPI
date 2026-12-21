@@ -3,7 +3,6 @@ package br.com.cashbackapi.cashback;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.awaitility.Awaitility.await;
 import static org.mockito.ArgumentMatchers.argThat;
-import static org.mockito.Mockito.doCallRealMethod;
 import static org.mockito.Mockito.doThrow;
 
 import br.com.cashbackapi.ConfiguracaoTestcontainers;
@@ -12,6 +11,7 @@ import br.com.cashbackapi.carteira.Carteira;
 import br.com.cashbackapi.carteira.CarteiraRepository;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
@@ -23,6 +23,7 @@ import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.ConsumerRecord;
 import org.apache.kafka.common.TopicPartition;
 import org.apache.kafka.common.header.Header;
+import org.hibernate.TransactionException;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -30,7 +31,9 @@ import org.springframework.context.annotation.Import;
 import org.springframework.kafka.core.ConsumerFactory;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.kafka.support.KafkaHeaders;
+import org.springframework.orm.jpa.JpaSystemException;
 import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
+import org.springframework.transaction.CannotCreateTransactionException;
 
 @Import({ ConfiguracaoTestcontainers.class, ConfiguracaoTopicoDeTeste.class })
 @SpringBootTest
@@ -56,7 +59,7 @@ class RetryEDltTest {
 
 	@Test
 	void deveCreditarDepoisDeFalhasTemporarias() {
-		RuntimeException bancoForaDoAr = new IllegalStateException("banco fora do ar");
+		RuntimeException bancoForaDoAr = new CannotCreateTransactionException("banco fora do ar");
 		doThrow(bancoForaDoAr).doThrow(bancoForaDoAr).doCallRealMethod()
 				.when(cashbackService).creditar(argThat(pagamento -> contaId.equals(pagamento.contaId())));
 
@@ -71,7 +74,7 @@ class RetryEDltTest {
 
 	@Test
 	void deveEnviarParaDltDepoisDeEsgotarAsTentativas() {
-		doThrow(new IllegalStateException("banco fora do ar"))
+		doThrow(new CannotCreateTransactionException("banco fora do ar"))
 				.when(cashbackService).creditar(argThat(pagamento -> contaId.equals(pagamento.contaId())));
 
 		publicar(eventoComValor("10.49"));
@@ -80,6 +83,32 @@ class RetryEDltTest {
 		assertThat(chegouEm(TOPICO + "-retry-2")).isTrue();
 		assertThat(motivoNaDlt()).contains("banco fora do ar");
 		assertThat(saldo()).isEqualByComparingTo("0.00");
+	}
+
+	@Test
+	void deveTentarDeNovoQuandoAConexaoCaiNoMeioDaTransacao() {
+		RuntimeException conexaoCaiu = new JpaSystemException(new TransactionException(
+				"Unable to rollback against JDBC Connection", new SQLException("Connection is closed")));
+		doThrow(conexaoCaiu).doCallRealMethod()
+				.when(cashbackService).creditar(argThat(pagamento -> contaId.equals(pagamento.contaId())));
+
+		publicar(eventoComValor("10.49"));
+
+		await().atMost(TEMPO_MAXIMO).untilAsserted(() -> assertThat(saldo()).isEqualByComparingTo("0.21"));
+		assertThat(chegouEm(TOPICO + "-retry-0")).isTrue();
+		assertThat(chegouEm(TOPICO + "-dlt")).isFalse();
+	}
+
+	@Test
+	void deveEnviarDiretoParaDltErroInesperado() {
+		doThrow(new IllegalStateException("bug no código"))
+				.when(cashbackService).creditar(argThat(pagamento -> contaId.equals(pagamento.contaId())));
+
+		publicar(eventoComValor("10.49"));
+
+		await().atMost(TEMPO_MAXIMO).until(() -> chegouEm(TOPICO + "-dlt"));
+		assertThat(chegouEm(TOPICO + "-retry-0")).isFalse();
+		assertThat(motivoNaDlt()).contains("bug no código");
 	}
 
 	@Test

@@ -1,7 +1,11 @@
 package br.com.cashbackapi.cashback;
 
+import java.sql.SQLTransientException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.hibernate.TransactionException;
+import org.hibernate.exception.JDBCConnectionException;
+import org.springframework.dao.TransientDataAccessException;
 import org.springframework.kafka.annotation.BackOff;
 import org.springframework.kafka.annotation.DltHandler;
 import org.springframework.kafka.annotation.KafkaListener;
@@ -10,6 +14,7 @@ import org.springframework.kafka.retrytopic.TopicSuffixingStrategy;
 import org.springframework.kafka.support.KafkaHeaders;
 import org.springframework.messaging.handler.annotation.Header;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.CannotCreateTransactionException;
 import tools.jackson.core.JacksonException;
 import tools.jackson.databind.json.JsonMapper;
 
@@ -27,7 +32,13 @@ public class PagamentoRealizadoListener {
 			backOff = @BackOff(delay = 1000, multiplier = 2),
 			numPartitions = "3",
 			topicSuffixingStrategy = TopicSuffixingStrategy.SUFFIX_WITH_INDEX_VALUE,
-			exclude = EventoInvalidoException.class)
+			include = {
+					CannotCreateTransactionException.class,
+					JDBCConnectionException.class,
+					SQLTransientException.class,
+					TransientDataAccessException.class,
+					TransactionException.class },
+			traversingCauses = "true")
 	@KafkaListener(topics = "pagamento-realizado", groupId = "cashback")
 	public void receber(String mensagem) {
 		PagamentoRealizado pagamento = lerEvento(mensagem);
