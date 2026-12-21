@@ -5,9 +5,11 @@ import br.com.cashbackapi.carteira.LancamentoCashback;
 import br.com.cashbackapi.carteira.LancamentoCashbackRepository;
 import java.math.BigDecimal;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 public class CashbackService {
@@ -27,7 +29,11 @@ public class CashbackService {
 				pagamento.contaId(),
 				pagamento.valor(),
 				valorCashback);
-		lancamentoCashbackRepository.save(lancamento);
+		boolean eventoJaProcessado = lancamentoCashbackRepository.inserirSeEventoForNovo(lancamento) == 0;
+		if (eventoJaProcessado) {
+			log.info("Evento {} já processado, ignorado", pagamento.eventId());
+			return;
+		}
 		carteiraRepository.somarAoSaldo(lancamento.getContaId(), valorCashback, lancamento.getCriadoEm());
 	}
 

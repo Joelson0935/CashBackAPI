@@ -60,20 +60,49 @@ class CashbackServiceTest {
 
 	@Test
 	void naoDevePerderCreditosSimultaneos() throws Exception {
-		int quantidade = 20;
-		CyclicBarrier largada = new CyclicBarrier(quantidade);
-
-		try (ExecutorService executor = Executors.newFixedThreadPool(quantidade)) {
-			for (Future<Object> credito : executor.invokeAll(Collections.nCopies(quantidade, () -> {
-				largada.await();
-				cashbackService.creditar(pagamentoDe("100.00"));
-				return null;
-			}))) {
-				credito.get();
-			}
-		}
+		executarAoMesmoTempo(20, () -> cashbackService.creditar(pagamentoDe("100.00")));
 
 		assertThat(saldoDaConta()).isEqualByComparingTo("40.00");
+	}
+
+	@Test
+	void naoDeveCreditarDuasVezesOMesmoEvento() {
+		PagamentoRealizado pagamento = pagamentoDe("100.00");
+
+		cashbackService.creditar(pagamento);
+		cashbackService.creditar(pagamento);
+
+		assertThat(saldoDaConta()).isEqualByComparingTo("2.00");
+		assertThat(lancamentosDaConta()).isOne();
+	}
+
+	@Test
+	void naoDeveCreditarDuasVezesOMesmoEventoRecebidoAoMesmoTempo() throws Exception {
+		PagamentoRealizado pagamento = pagamentoDe("100.00");
+
+		executarAoMesmoTempo(10, () -> cashbackService.creditar(pagamento));
+
+		assertThat(saldoDaConta()).isEqualByComparingTo("2.00");
+		assertThat(lancamentosDaConta()).isOne();
+	}
+
+	private void executarAoMesmoTempo(int quantidade, Runnable tarefa) throws Exception {
+		CyclicBarrier largada = new CyclicBarrier(quantidade);
+		try (ExecutorService executor = Executors.newFixedThreadPool(quantidade)) {
+			for (Future<Object> execucao : executor.invokeAll(Collections.nCopies(quantidade, () -> {
+				largada.await();
+				tarefa.run();
+				return null;
+			}))) {
+				execucao.get();
+			}
+		}
+	}
+
+	private long lancamentosDaConta() {
+		return lancamentoCashbackRepository.findAll().stream()
+				.filter(lancamento -> lancamento.getContaId().equals(contaId))
+				.count();
 	}
 
 	private PagamentoRealizado pagamentoDe(String valor) {
