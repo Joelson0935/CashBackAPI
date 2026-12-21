@@ -7,7 +7,7 @@ import java.util.UUID;
 
 public record CarteiraResponse(
 		UUID contaId,
-		BigDecimal saldo,
+		BigDecimal saldoCashback,
 		Instant atualizadoEm,
 		List<LancamentoResponse> lancamentos) {
 

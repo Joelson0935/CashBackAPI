@@ -40,7 +40,7 @@ class CarteiraControllerTest {
 		mockMvc.perform(get("/carteiras/{contaId}", contaId))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.contaId").value(contaId.toString()))
-				.andExpect(jsonPath("$.saldo").value(2.21))
+				.andExpect(jsonPath("$.saldoCashback").value(2.21))
 				.andExpect(jsonPath("$.atualizadoEm").isNotEmpty())
 				.andExpect(jsonPath("$.lancamentos.length()").value(2))
 				.andExpect(jsonPath("$.lancamentos[0].pagamentoId").value(segundo.pagamentoId().toString()))
@@ -58,7 +58,7 @@ class CarteiraControllerTest {
 
 		mockMvc.perform(get("/carteiras/{contaId}", contaId))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.saldo").value(2.00))
+				.andExpect(jsonPath("$.saldoCashback").value(2.00))
 				.andExpect(jsonPath("$.lancamentos.length()").value(1));
 	}
 

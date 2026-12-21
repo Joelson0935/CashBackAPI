@@ -63,7 +63,7 @@ curl -s http://localhost:8081/carteiras/7b1e5a52-6c1b-4a7e-9f53-0d2f6a1c8e11
 ```json
 {
   "contaId": "7b1e5a52-6c1b-4a7e-9f53-0d2f6a1c8e11",
-  "saldo": 2.21,
+  "saldoCashback": 2.21,
   "atualizadoEm": "2026-12-21T14:03:12.123456Z",
   "lancamentos": [
     {
@@ -91,7 +91,7 @@ curl -i -X POST http://localhost:8081/falhas/{id}/reprocessar
 
 | Endpoint | Situação | Resposta |
 |---|---|---|
-| `GET /carteiras/{contaId}` | Conta com cashback | `200`, saldo e extrato do mais novo para o mais antigo |
+| `GET /carteiras/{contaId}` | Conta com cashback | `200`, saldo de cashback e extrato do mais novo para o mais antigo |
 | | Conta que nunca recebeu cashback | `404` |
 | `GET /falhas` | Sempre | `200`, falhas pendentes da mais antiga para a mais nova |
 | `POST /falhas/{id}/reprocessar` | Falha pendente | `202`, publica a mensagem de novo |
