@@ -2,17 +2,20 @@ name: CI
 
 on:
   push:
-    branches: [develop]
+    branches: [develop, main]
   pull_request:
     branches: [main]
 
 permissions:
   contents: read
+  packages: write
 
 jobs:
   build:
     name: Build e testes
     runs-on: ubuntu-latest
+    env:
+      IMAGEM: ghcr.io/joelson0935/cashbackapi
     steps:
       - name: Baixar o código
         uses: actions/checkout@v5
@@ -26,3 +29,19 @@ jobs:
 
       - name: Compilar e testar
         run: ./mvnw -B -ntp verify
+
+      - name: Construir a imagem Docker
+        run: >-
+          docker build
+          --label org.opencontainers.image.source=https://github.com/Joelson0935/CashBackAPI
+          --tag $IMAGEM:${{ github.sha }}
+          --tag $IMAGEM:latest
+          .
+
+      - name: Entrar no GitHub Container Registry
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io --username "${{ github.actor }}" --password-stdin
+
+      - name: Publicar a imagem
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: docker push --all-tags $IMAGEM
