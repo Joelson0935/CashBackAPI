@@ -29,7 +29,29 @@ flowchart LR
 
 ## Como rodar
 
-Você precisa de **Java 21** e **Docker**. O Kafka é o mesmo da PayFlowAPI, então suba ela primeiro: é ela que cria o tópico `pagamento-realizado`.
+Você só precisa do **Docker**. O sistema inteiro sobe pelo compose da [PayFlowAPI](https://github.com/Joelson0935/PayFlowAPI), com as duas APIs, os bancos, o Kafka e o Kafka UI, usando as imagens publicadas no GitHub Container Registry:
+
+```bash
+git clone https://github.com/Joelson0935/PayFlowAPI.git
+cd PayFlowAPI
+docker compose --profile completo up -d
+```
+
+| O que abrir | Endereço |
+|---|---|
+| Swagger da PayFlowAPI | http://localhost:8080/swagger-ui.html |
+| Swagger da CashBackAPI | http://localhost:8081/swagger-ui.html |
+| Kafka UI | http://localhost:8090 |
+
+Para parar tudo:
+
+```bash
+docker compose --profile completo down
+```
+
+### Para desenvolver
+
+Aqui você precisa também do **Java 21**. O Kafka é o mesmo da PayFlowAPI, então suba ela primeiro: é ela que cria o tópico `pagamento-realizado`.
 
 Na pasta da PayFlowAPI:
 
@@ -46,11 +68,6 @@ docker compose up -d
 ```
 
 No Windows, use `.\mvnw.cmd spring-boot:run`.
-
-| O que abrir | Endereço |
-|---|---|
-| Swagger | http://localhost:8081/swagger-ui.html |
-| Kafka UI | http://localhost:8090 |
 
 ## Como usar
 
@@ -200,4 +217,4 @@ Os testes de concorrência foram conferidos com contraprova: removendo a proteç
 
 ## Tecnologias
 
-Java 21 · Spring Boot 4 · Spring Data JPA · Spring Kafka · PostgreSQL 17 · Flyway · Apache Kafka 4 · Docker Compose · Testcontainers · JUnit 6 · GitHub Actions
+Java 21 · Spring Boot 4 · Spring Data JPA · Spring Kafka · PostgreSQL 17 · Flyway · Apache Kafka 4 · Docker · Docker Compose · Testcontainers · JUnit 6 · GitHub Actions · GitHub Container Registry
