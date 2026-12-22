@@ -1,0 +1,13 @@
+.git
+.github
+.mvn/wrapper/maven-wrapper.jar
+.settings
+.classpath
+.project
+.factorypath
+target
+cashbackapi
+*.md
+docker-compose.yml
+Dockerfile
+.dockerignore
